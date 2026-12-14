@@ -3,7 +3,7 @@
 > **Multi-Threaded AVX2/BLAKE3 Proof-of-Work Miner and 1,000 QTPS Stress Testing Harness**
 
 [![License](https://img.shields.io/badge/license-MIT%2FApache--2.0-blue.svg)](LICENSE)
-[![Consensus](https://img.shields.io/badge/consensus-BLAKE3%20PoW-cyan.svg)]()
+[![CI Test Suite](https://github.com/onurosnetwork/onuros-miner/actions/workflows/ci.yml/badge.svg)](https://github.com/onurosnetwork/onuros-miner/actions/workflows/ci.yml) [![Consensus](https://img.shields.io/badge/consensus-BLAKE3%20PoW-cyan.svg)]()
 [![Mini--Pool](https://img.shields.io/badge/mini--pool-PPLNS%20Supported-brightgreen.svg)]()
 
 ---
@@ -47,3 +47,4 @@ cargo build --release -p onuros-miner
 ## License
 
 Dual-licensed under MIT or Apache-2.0.
+
