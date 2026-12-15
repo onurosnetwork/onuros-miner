@@ -134,8 +134,8 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
             "--node" => node_url = args.next().expect("Missing --node value"),
             "--address" => miner_address = args.next().expect("Missing --address value"),
             "--threads" => threads = args.next().expect("Missing --threads value").parse()?,
-            "--gpu" => return Err("GPU mining is not implemented; use CPU threads".into()),
-            _ => return Err(format!("unknown argument: {}", arg).into()),
+            "--gpu" => return Err(std::io::Error::new(std::io::ErrorKind::Unsupported, "GPU mining is not implemented; use CPU threads").into()),
+            _ => return Err(std::io::Error::new(std::io::ErrorKind::InvalidInput, format!("unknown argument: {}", arg)).into()),
         }
     }
 
@@ -168,8 +168,8 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         println!();
     }
 
-    validate_miner_address(&miner_address)?;
-    node_url = validate_node_url(&node_url)?;
+    validate_miner_address(&miner_address).map_err(|e| std::io::Error::new(std::io::ErrorKind::InvalidInput, e))?;
+    node_url = validate_node_url(&node_url).map_err(|e| std::io::Error::new(std::io::ErrorKind::InvalidInput, e))?;
     if !(1..=256).contains(&threads) {
         return Err("--threads must be between 1 and 256".into());
     }
