@@ -338,3 +338,52 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         }
     }
 }
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn compact_target_rejects_invalid_values() {
+        assert!(bits_to_target(0x1d80ffff).is_err(), "negative target");
+        assert!(bits_to_target(0x2100ffff).is_err(), "exponent overflow");
+        assert!(bits_to_target(0x1d000000).is_err(), "zero mantissa");
+        assert!(bits_to_target(0x00000001).is_err(), "zero exponent");
+    }
+
+    #[test]
+    fn compact_target_decodes_big_endian_target() {
+        let target = bits_to_target(0x1d00ffff).expect("valid compact target");
+        assert_eq!(&target[3..6], &[0x00, 0xff, 0xff]);
+        assert!(target[0..3].iter().all(|b| *b == 0));
+    }
+
+    #[test]
+    fn miner_address_and_node_url_are_restricted() {
+        assert!(validate_miner_address(&format!("ONRS_{}", "ab".repeat(32))).is_ok());
+        assert!(validate_miner_address("ONRS_bad").is_err());
+        assert!(validate_node_url("https://explorer.onuros.com").is_ok());
+        assert!(validate_node_url("http://127.0.0.1:8545").is_ok());
+        assert!(validate_node_url("http://example.com").is_err());
+        assert!(validate_node_url("https://user:pass@example.com").is_err());
+    }
+
+    #[test]
+    fn mining_work_must_match_encoded_header() {
+        let mut header = vec![0u8; 160];
+        header[32..40].copy_from_slice(&42u64.to_le_bytes());
+        header[148..152].copy_from_slice(&0x1d00ffffu32.to_le_bytes());
+        let work = MiningWorkResponse {
+            job_id: "job-42".into(),
+            height: 42,
+            target_bits: 0x1d00ffff,
+            header_blob_hex: hex::encode(header),
+            expected_reward: 50_00000000,
+            coinbase_blinding_hex: "11".repeat(32),
+        };
+        assert!(validate_work(&work).is_ok());
+
+        let mut malformed = work.clone();
+        malformed.height = 43;
+        assert!(validate_work(&malformed).is_err());
+    }
+}
