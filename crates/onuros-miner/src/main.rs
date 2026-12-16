@@ -57,7 +57,37 @@ pub fn bits_to_target(bits: u32) -> Result<[u8; 32], String> {
     if target.iter().all(|byte| *byte == 0) {
         return Err("compact PoW target decodes to zero".into());
     }
+    if target_to_bits(&target) != bits {
+        return Err("compact PoW target encoding is non-canonical".into());
+    }
     Ok(target)
+}
+
+/// Converts a decoded 256-bit target to its unique canonical compact encoding.
+fn target_to_bits(target: &[u8; 32]) -> u32 {
+    let mut first_nonzero = 0;
+    while first_nonzero < 32 && target[first_nonzero] == 0 {
+        first_nonzero += 1;
+    }
+    if first_nonzero == 32 {
+        return 0;
+    }
+
+    let exponent = (32 - first_nonzero) as u32;
+    let mut mantissa = (target[first_nonzero] as u32) << 16;
+    if first_nonzero + 1 < 32 {
+        mantissa |= (target[first_nonzero + 1] as u32) << 8;
+    }
+    if first_nonzero + 2 < 32 {
+        mantissa |= target[first_nonzero + 2] as u32;
+    }
+
+    if mantissa & 0x0080_0000 != 0 {
+        mantissa >>= 8;
+        (exponent + 1) << 24 | mantissa
+    } else {
+        exponent << 24 | mantissa
+    }
 }
 
 fn validate_miner_address(address: &str) -> Result<(), String> {
@@ -348,6 +378,8 @@ mod tests {
         assert!(bits_to_target(0x2100ffff).is_err(), "exponent overflow");
         assert!(bits_to_target(0x1d000000).is_err(), "zero mantissa");
         assert!(bits_to_target(0x00000001).is_err(), "zero exponent");
+        assert!(bits_to_target(0x1f0007ff).is_err(), "non-canonical compact target");
+        assert!(bits_to_target(0x1d00ffff).is_ok(), "canonical compact target");
     }
 
     #[test]
