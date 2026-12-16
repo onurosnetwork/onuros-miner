@@ -1,50 +1,38 @@
-# Onuros High-Speed PoW Miner & Stress Tester (`onuros-miner`)
+# Onuros Miner — Experimental CPU PoW Client
 
-> **Multi-Threaded AVX2/BLAKE3 Proof-of-Work Miner and 1,000 QTPS Stress Testing Harness**
+> **SECURITY STATUS: EXPERIMENTAL. The current node mining/template pipeline is disabled in the security containment work. Do not expect accepted blocks or rewards.**
 
-[![License](https://img.shields.io/badge/license-MIT%2FApache--2.0-blue.svg)](LICENSE)
-[![CI Test Suite](https://github.com/onurosnetwork/onuros-miner/actions/workflows/ci.yml/badge.svg)](https://github.com/onurosnetwork/onuros-miner/actions/workflows/ci.yml) [![Consensus](https://img.shields.io/badge/consensus-BLAKE3%20PoW-cyan.svg)]()
-[![Mini--Pool](https://img.shields.io/badge/mini--pool-PPLNS%20Supported-brightgreen.svg)]()
+This repository contains a CPU BLAKE3 proof-of-work client and a stress-test package. The miner now validates compact targets, encoded header metadata, payout-address format, and node URL transport before hashing.
 
----
+## Miner
 
-## Workspace Tools
+Build:
 
-* **`onuros-miner`:** Standalone multi-threaded proof-of-work solver for Windows and Linux. Connects to any Onuros RPC node or decentralized Mini-Pool coordinator with automatic PPLNS 50 ONRS block reward payouts.
-* **`onuros-stress`:** High-throughput benchmarking tool generating continuous batches of signed post-quantum MAYO-3 transactions to verify 1,000+ QTPS network capacity.
-
----
-
-## Quick Start: Mining ONRS
-
-### 1. Build from Source
 ```bash
-git clone https://github.com/onurosnetwork/onuros-miner.git
-cd onuros-miner
 cargo build --release -p onuros-miner
 ```
 
-### 2. Run the Miner
+Run against a local development node:
+
 ```bash
-./target/release/onuros-miner \
-  --node https://explorer.onuros.com \
-  --address ONRS_YOUR_PAYOUT_ADDRESS \
-  --threads 8
+./target/release/onuros-miner --node http://127.0.0.1:8545 --address ONRS_<64_HEX_CHARACTERS> --threads 8
 ```
 
----
+Remote node URLs must use HTTPS. No default payout address is embedded. The `--gpu` flag is rejected because GPU mining is not implemented.
 
-## Command-Line Flags
+The client validates the compact target sign/exponent/mantissa, requires a 160-byte encoded header, and checks that header height and target match the work response. This protects the miner from malformed work responses; it does not make an untrusted pool or node consensus-safe.
 
-| Flag | Default | Description |
-| :--- | :---: | :--- |
-| `--node <URL>` | `http://127.0.0.1:8545` | Onuros RPC node or public seed endpoint |
-| `--address <ADDR>` | Required | Your `ONRS_...` stealth payout address |
-| `--threads <N>` | Auto (CPU cores) | Number of parallel hashing threads |
+## Stress tester
 
----
+The previous stress harness submitted repeated faucet claims to an HTTP endpoint and counted successful responses as QTPS. It did not submit signed transactions or measure block throughput. It is disabled until a genuine signed transaction workload and independently verified node metrics exist.
+
+## Production limitations
+
+- The current Onuros daemon mining and block-proof pipeline is disabled pending a real transaction proof system and production verifier.
+- A miner accepting a 2xx response from a node does not independently prove a block was accepted by consensus.
+- Pool reward accounting and PPLNS claims are not validated by this client.
+- The miner has not undergone an independent security review or live multi-node testnet evaluation.
 
 ## License
 
 Dual-licensed under MIT or Apache-2.0.
-
